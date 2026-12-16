@@ -67,9 +67,7 @@ const script = [];
         ";stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round",
     );
     svg.append(path);
-    const len = path.getTotalLength();
-    path.style.strokeDasharray = len + " " + len;
-    script.push({ ch, path, x, y, len });
+    script.push({ ch, path, x, y });
     x +=
       1.32 *
       ({
@@ -90,20 +88,61 @@ const script = [];
   }
   if (j < 3) script.push({ ch: "↵" });
 });
+// Sample each distinct stroke once, with all layout reads before CSS writes.
+const shapes = new Map();
+const segments = 24;
+for (const glyph of script) {
+  if (!glyph.path) continue;
+  if (!shapes.has(glyph.ch)) {
+    const len = glyph.path.getTotalLength();
+    const curve = Array.from({ length: segments + 1 }, (_, i) =>
+      glyph.path.getPointAtLength((len * i) / segments),
+    );
+    shapes.set(glyph.ch, { len, curve });
+  }
+  Object.assign(glyph, shapes.get(glyph.ch));
+}
+for (const g of script)
+  if (g.path) g.path.style.strokeDasharray = g.len + " " + g.len;
+const pen = get(".stylo"),
+  pocket = get(".pocket");
+const letters = new Map(
+  [...keys.querySelectorAll("b")].map((k) => [k.dataset.k, k]),
+);
+let pressed,
+  previous = script.length;
 export function write(real) {
   const speed = (real - 25.15) / 0.156;
   const pos = Math.floor(speed),
     frac = speed - pos;
   const key = script[pos]?.ch.toUpperCase();
-  for (const k of keys.querySelectorAll("b"))
-    k.classList.toggle("on", k.dataset.k === key && frac < 0.85);
-  for (const [j, g] of script.entries())
+  const lit = frac < 0.85 ? letters.get(key) : null;
+  if (lit !== pressed) {
+    pressed?.classList.remove("on");
+    lit?.classList.add("on");
+    pressed = lit;
+  }
+  for (
+    let j = Math.max(0, Math.min(pos, previous));
+    j <= Math.min(script.length - 1, Math.max(pos, previous));
+    j++
+  ) {
+    const g = script[j];
     if (g.path)
       g.path.style.strokeDashoffset =
         g.len * (1 - Math.min(1, Math.max(0, speed - j)));
+  }
+  previous = pos;
   function tip(g, q) {
-    const pt = g.path.getPointAtLength(g.len * q);
-    return [g.x + pt.x * 1.32, g.y + pt.y * 1.32];
+    const p = q * segments;
+    const i = Math.min(segments - 1, Math.floor(p));
+    const a = g.curve[i],
+      b = g.curve[i + 1],
+      f = p - i;
+    return [
+      g.x + (a.x + (b.x - a.x) * f) * 1.32,
+      g.y + (a.y + (b.y - a.y) * f) * 1.32,
+    ];
   }
   const index = Math.max(0, Math.min(script.length - 1, pos)),
     g = script[index];
@@ -115,14 +154,18 @@ export function write(real) {
     x = a[0] + (b[0] - a[0]) * frac;
     y = a[1] + (b[1] - a[1]) * frac - 38 * Math.sin(Math.PI * frac);
   }
-  const pen = get(".stylo"),
-    exit = ease((real - 34.55) / 0.62);
-  pen.style.left = 80 + x - 19.5 + 380 * exit + "px";
-  pen.style.top = 225 + y - 338 - 180 * exit + "px";
-  pen.style.transform = "rotate(" + (29 + 4 * Math.sin(real * 3)) + "deg)";
+  const exit = ease((real - 34.55) / 0.62);
+  pen.style.transform =
+    "translate(" +
+    (80 + x - 19.5 + 380 * exit) +
+    "px," +
+    (225 + y - 338 - 180 * exit) +
+    "px) rotate(" +
+    (29 + 4 * Math.sin(real * 3)) +
+    "deg)";
   pen.style.opacity = ease((real - 24.7) / 0.45) * (1 - exit);
   const show = ease((real - 24.45) / 0.65) * (1 - ease((real - 34.8) / 0.77));
   keys.style.transform = "translateY(" + (1 - show) * 270 + "px)";
   keys.style.opacity = show;
-  get(".pocket").style.transform = "translateY(" + show * 93 + "px)";
+  pocket.style.transform = "translateY(" + show * 93 + "px)";
 }

@@ -1,6 +1,27 @@
 // Same parametric surface as the 12 rings in the Blender sequence.
 const canvas = document.querySelector("#tunnel");
 let render;
+// Only resize the framebuffer at a viewport change, never as petals move.
+let w, h;
+// A bounded framebuffer prevents high-DPI displays from multiplying
+// fill cost. Reduce it on the next wipe if this one missed several frames.
+let pixels = navigator.hardwareConcurrency <= 4 ? 180000 : 320000;
+let late = 0,
+  previousDraw = 0;
+function fit() {
+  const density = Math.min(
+    devicePixelRatio,
+    Math.sqrt(pixels / (innerWidth * innerHeight)),
+  );
+  w = Math.round(innerWidth * density);
+  h = Math.round(innerHeight * density);
+}
+fit();
+let resizeTimer;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(fit, 120);
+});
 function createRenderer(gl) {
   const program = gl.createProgram();
   function shader(type, source) {
@@ -16,15 +37,16 @@ function createRenderer(gl) {
     `
  attribute vec3 position;
  attribute vec3 color;
- uniform float time;
+ uniform vec3 eye;
+ uniform vec2 spin, pitch, roll;
  uniform vec2 focal;
  varying vec3 light;
- mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+ mat2 turn(vec2 v){return mat2(v.x,v.y,-v.y,v.x);}
  void main(){
-   vec3 p=position-vec3(.15*sin(time*6.),.12*cos(time*7.),4.6-13.4*smoothstep(0.,1.,time));
-   p.xy=turn(-1.9*time)*p.xy;
-   p.xz=turn(.04*sin(time*6.))*p.xz;
-   p.yz=turn(-.034*cos(time*6.))*p.yz;
+   vec3 p=position-eye;
+   p.xy=turn(spin)*p.xy;
+   p.xz=turn(pitch)*p.xz;
+   p.yz=turn(roll)*p.yz;
    gl_Position=vec4(p.xy*focal,-1.001*p.z-.03002,-p.z);
    light=color;
  }`,
@@ -35,7 +57,7 @@ function createRenderer(gl) {
  precision mediump float;
  varying vec3 light;
  void main(){
-   gl_FragColor=vec4(1.055*pow(light,vec3(1./2.4))-.055,1.);
+   gl_FragColor=vec4(light,1.);
  }`,
   );
   gl.linkProgram(program);
@@ -43,14 +65,18 @@ function createRenderer(gl) {
     throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
+  const srgb = (c) => 1.055 * c ** (1 / 2.4) - 0.055;
   const vertices = [],
     indices = [];
+  const columns = 16,
+    rows = 7,
+    stride = columns + 1;
   for (let n = 0; n < 84; n++) {
     const ring = Math.floor(n / 7);
-    for (let j = 0; j <= 25; j++) {
-      const t = j / 25;
-      for (let i = 0; i <= 30; i++) {
-        const u = i / 15 - 1;
+    for (let j = 0; j <= rows; j++) {
+      const t = 1 - (1 - j / rows) ** 1.5;
+      for (let i = 0; i <= columns; i++) {
+        const u = (2 * i) / columns - 1;
         const a =
           (n * 2 * Math.PI) / 7 +
           ring * 0.47 +
@@ -77,11 +103,12 @@ function createRenderer(gl) {
           r * Math.cos(a),
           r * Math.sin(a),
           z,
-          l + 0.45 * edge,
-          0.012 + l * l * 0.29 + 0.14 * edge,
-          0.022 + l * 0.18 + 0.1 * edge,
+          srgb(l + 0.45 * edge),
+          srgb(0.012 + l * l * 0.29 + 0.14 * edge),
+          srgb(0.022 + l * 0.18 + 0.1 * edge),
         );
-        if (i && j) indices.push(k - 32, k - 31, k, k - 32, k, k - 1);
+        if (i && j)
+          indices.push(k - stride - 1, k - stride, k, k - stride - 1, k, k - 1);
       }
     }
   }
@@ -102,15 +129,17 @@ function createRenderer(gl) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(
     gl.ELEMENT_ARRAY_BUFFER,
-    new Uint32Array(indices),
+    new Uint16Array(indices),
     gl.STATIC_DRAW,
   );
-  const time = gl.getUniformLocation(program, "time"),
-    focal = gl.getUniformLocation(program, "focal");
+  const eye = gl.getUniformLocation(program, "eye");
+  const [spin, pitch, roll] = ["spin", "pitch", "roll"].map((name) =>
+    gl.getUniformLocation(program, name),
+  );
+  const turn = (axis, angle) =>
+    gl.uniform2f(axis, Math.cos(angle), Math.sin(angle));
+  const focal = gl.getUniformLocation(program, "focal");
   return (t) => {
-    const density = Math.min(2, devicePixelRatio);
-    const w = Math.round(innerWidth * density),
-      h = Math.round(innerHeight * density);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -119,13 +148,27 @@ function createRenderer(gl) {
     const lens =
       2 * (34 / 36) * 1.85 * (540 / 720) * Math.min(h, (w * 1280) / 720);
     gl.uniform2f(focal, lens / w, lens / h);
-    gl.uniform1f(time, t);
+    const depth = 4.6 - 13.4 * (t * t * (3 - 2 * t));
+    gl.uniform3f(eye, 0.15 * Math.sin(t * 6), 0.12 * Math.cos(t * 7), depth);
+    turn(spin, -1.9 * t);
+    turn(pitch, 0.04 * Math.sin(t * 6));
+    turn(roll, -0.034 * Math.cos(t * 6));
+    // Skip rings behind the camera in both directions.
+    const first =
+      Math.max(0, Math.floor((-depth - 0.75) / 0.79)) * (indices.length / 12);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
+    gl.drawElements(
+      gl.TRIANGLES,
+      indices.length - first,
+      gl.UNSIGNED_SHORT,
+      first * 2,
+    );
   };
 }
 function renderer() {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  const gl =
+    canvas.getContext("webgl2", { alpha: true, antialias: false }) ||
+    canvas.getContext("webgl", { alpha: true, antialias: false });
   if (gl) {
     try {
       return createRenderer(gl);
@@ -142,14 +185,42 @@ canvas.addEventListener("webglcontextlost", (event) => event.preventDefault());
 canvas.addEventListener("webglcontextrestored", () => {
   render = undefined;
 });
+export function warmTunnel() {
+  render ??= renderer();
+  render(0);
+}
 export function drawTunnel(seconds) {
-  const frame = Math.round(seconds * 60);
-  const start = [0, 1319, 4259].find((n) => frame >= n && frame < n + 180);
-  canvas.hidden = start === undefined;
-  if (canvas.hidden) return;
-  const step = frame - start;
-  const fade = Math.min(1, start === 0 ? 1 : step / 40, (179 - step) / 64);
+  const start =
+    seconds < 2.15
+      ? 0
+      : seconds >= 1319 / 60 && seconds < 1499 / 60
+        ? 1319
+        : seconds >= 4259 / 60 && seconds < 4439 / 60
+          ? 4259
+          : null;
+  if (start === null) {
+    if (!canvas.hidden) {
+      canvas.hidden = true;
+      previousDraw = 0;
+      if (late >= 4 && pixels > 160000) {
+        pixels = 160000;
+        fit();
+      }
+      late = 0;
+    }
+    return;
+  }
+  const now = performance.now(),
+    elapsed = now - previousDraw;
+  if (previousDraw && elapsed > 26 && elapsed < 100) late++;
+  previousDraw = now;
+  const step = seconds * 60 - start;
+  const fade = Math.max(
+    0,
+    Math.min(1, start === 0 ? (129 - step) / 25 : step / 40, (179 - step) / 64),
+  );
+  if (canvas.hidden) canvas.hidden = false;
   canvas.style.opacity = fade * fade * (3 - 2 * fade);
   render ??= renderer();
-  render((start === 1319 ? 179 - step : step) / 180);
+  render(Math.max(0, (start === 1319 ? 179 - step : step) / 180));
 }

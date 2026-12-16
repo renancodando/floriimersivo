@@ -1,7 +1,6 @@
-import { startMusic, stopMusic, scheduleMusic } from "./audio.js";
 import { products } from "./products.js";
-import { illustration } from "./botany.js";
-import { paint } from "./scene.js";
+
+import { paint, prepare } from "./scene.js";
 const $ = (selector) => document.querySelector(selector);
 const money = (cents) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -17,7 +16,9 @@ function button(text, click) {
 }
 function update() {
   const total = cart.reduce((a, b) => a + b, 0);
-  $("#count").textContent = total;
+  $("#count").textContent = total || "";
+  $("#menu").setAttribute("aria-label", "Menu e carrinho, " + total + " itens");
+  $("#basket").textContent = total ? "Carrinho · " + total : "Carrinho";
   $("#basket").setAttribute("aria-label", "Carrinho, " + total + " itens");
   $("#order").hidden = !total;
   $("#items").innerHTML = total ? "" : "Escolha um arranjo para começar.";
@@ -196,93 +197,144 @@ form.onsubmit = (event) => {
 };
 
 const shop = $("#shop");
-const slider = $("#time");
-const play = $("#play");
-const action = $("#action");
+const menu = $("#navigation");
 const stage = $(".stage");
+const experience = $("#experience");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const duration = 76;
-const intro = 2.24;
-let seconds = 0;
-let frame;
-let mode = "idle";
-let maxScroll = 0;
-
-function render(time) {
-  seconds = Math.max(0, Math.min(time, duration));
-  slider.value = seconds;
-  slider.setAttribute("aria-valuetext", Math.round(seconds) + " segundos");
-  stage.classList.toggle("resting", mode === "idle" && seconds < 2.7);
-  paint(seconds);
-  const inOrder = seconds >= 24 && seconds <= 71;
-  $("#experience").classList.toggle("ordering", inOrder);
-  action.textContent =
-    seconds < 10.5
-      ? "Ver catálogo ↓"
-      : seconds < 22.6
-        ? "Adicionar +"
-        : seconds < 39
-          ? "Escrever cartão"
-          : "Fazer pedido";
-}
-
-function pause() {
-  stopMusic();
-  cancelAnimationFrame(frame);
-  mode = "idle";
-  stage.classList.toggle("resting", seconds < 2.7);
-  play.textContent = seconds >= duration ? "Rever" : "Reproduzir";
-  document.body.classList.remove("playing");
-}
-function position() {
-  return Math.round((seconds / duration) * maxScroll);
-}
-function seek(time) {
-  render(time);
-  window.scrollTo(0, position());
-}
-function animate(target, kind) {
-  pause();
-  if (reduced.matches && kind !== "movie") {
-    seek(target);
+const intro = 2.15,
+  duration = 76;
+let seconds = intro,
+  target = intro,
+  maxScroll = 1;
+let frame = 0,
+  last = 0,
+  opening = false,
+  ready = false;
+let guide,
+  settleTimer,
+  fingerDown = false;
+const transitions = [
+  [2.65, 4.91, intro, 5.15],
+  [9, 11.15, 8.68, 11.65],
+  [13.62, 15.72, 13.1, 16.05],
+  [17.95, 20, 17.4, 20.4],
+  [22.1, 25.1, 21.5, 25.35],
+  [38.3, 40.15, 37.96, 40.62],
+  [47.4, 49.4, 46.9, 49.9],
+  [52, 54.55, 51.65, 54.96],
+  [71.1, 74.05, 70.8, 74.3],
+];
+// If a gesture ends inside a flower wipe, finish that transition once.
+// Never take control while a finger is touching the screen.
+function settle(direction) {
+  if (
+    !ready ||
+    fingerDown ||
+    opening ||
+    shop.open ||
+    menu.open ||
+    guide ||
+    document.hidden
+  )
     return;
-  }
-  mode = kind;
-  stage.classList.remove("resting");
-  if (kind === "movie") startMusic(seconds);
-  const start = performance.now(),
-    from = seconds;
-  const length =
-    kind === "skip"
-      ? Math.min(1.5, Math.abs(target - from) * 0.38)
-      : Math.abs(target - from);
-  if (kind === "movie") play.textContent = "Pausar";
-  document.body.classList.toggle("playing", kind === "movie");
-  function tick(now) {
-    const progress = length
-      ? Math.min(1, Math.max(0, now - start) / (length * 1000))
-      : 1;
-    const fraction =
-      kind === "skip" ? progress * progress * (3 - 2 * progress) : progress;
-    scheduleMusic();
-    seek(from + (target - from) * fraction);
-    if (progress < 1) frame = requestAnimationFrame(tick);
-    else pause();
-  }
-  frame = requestAnimationFrame(tick);
+  const interval = transitions.find(([lo, hi]) => target >= lo && target <= hi);
+  if (interval) go(interval[direction > 0 ? 3 : 2]);
 }
+window.addEventListener(
+  "touchstart",
+  () => {
+    fingerDown = true;
+  },
+  { passive: true },
+);
+for (const name of ["touchend", "touchcancel"])
+  window.addEventListener(
+    name,
+    (event) => {
+      fingerDown = event.touches.length > 0;
+      if (!fingerDown && !guide) armSettle();
+    },
+    { passive: true },
+  );
+let direction = 1;
+function armSettle() {
+  clearTimeout(settleTimer);
+  if (!fingerDown) settleTimer = setTimeout(() => settle(direction), 180);
+}
+
 function resize() {
   const width = innerWidth,
     height = innerHeight;
+  maxScroll = Math.max(1, document.documentElement.scrollHeight - height);
   const scale = Math.min(width / 720, height / 1280);
   stage.style.setProperty("--scale", scale);
   stage.style.setProperty("--wide", width / scale + "px");
   stage.style.setProperty("--high", height / scale + "px");
-  maxScroll = document.documentElement.scrollHeight - height;
-  seek(seconds);
+}
+function scrollTime() {
+  return (
+    intro + (duration - intro) * Math.min(1, Math.max(0, scrollY / maxScroll))
+  );
+}
+// The native scroll position is the source of truth. No repeated scrollTo,
+// including while the mobile browser changes the height of its toolbars.
+function schedule() {
+  if (ready && !frame && !document.hidden && !shop.open && !menu.open)
+    frame = requestAnimationFrame(tick);
+}
+function tick(now) {
+  frame = 0;
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+  last = now;
+  if (reduced.matches) seconds = target;
+  else if (opening) seconds = Math.min(intro, seconds + dt);
+  else if (guide) {
+    guide.elapsed += dt;
+    const p = Math.min(1, guide.elapsed / guide.length);
+    seconds = guide.from + (target - guide.from) * p * p * (3 - 2 * p);
+  } else seconds += (target - seconds) * (1 - Math.exp(-dt * 14));
+  if (Math.abs(target - seconds) < 0.004) seconds = target;
+  const atRest = seconds === target;
+  stage.classList.toggle("resting", atRest && seconds === intro);
+  paint(seconds);
+  if (atRest) {
+    opening = false;
+    guide = null;
+    last = 0;
+  } else schedule();
+}
+function followScroll() {
+  const next = scrollTime();
+  if (Math.abs(next - target) < 0.0001) return;
+  guide = null;
+  direction = next > target ? 1 : -1;
+  armSettle();
+  opening = false;
+  target = next;
+  schedule();
+}
+function go(time, instant = false) {
+  clearTimeout(settleTimer);
+  menu.close();
+  opening = false;
+  guide = null;
+  window.scrollTo({
+    top: (maxScroll * (time - intro)) / (duration - intro),
+    behavior: "instant",
+  });
+  target = scrollTime();
+  const delta = Math.abs(target - seconds);
+  if (reduced.matches || instant || delta > 12) seconds = target;
+  else if (delta > 0.01)
+    guide = {
+      from: seconds,
+      elapsed: 0,
+      length: Math.min(1.12, 0.25 + delta * 0.11),
+    };
+  schedule();
 }
 function openCart() {
-  pause();
+  menu.close();
   shop.showModal();
   shop.scrollTop = 0;
 }
@@ -294,7 +346,7 @@ function add(i) {
 products.forEach((p, i) => {
   const choice = button("", () => add(i));
   const art = document.createElement("canvas");
-  illustration(art, p.kind);
+  art.dataset.kind = p.kind;
   const price = document.createElement("span");
   price.textContent = "+ " + money(p.price);
   choice.append(art, p.name, price);
@@ -314,7 +366,7 @@ document.querySelectorAll(".card").forEach((card, i) => {
     }
   };
   card.onclick = () => {
-    if (selected() !== i) animate(products[i].time, "skip");
+    if (selected() !== i) go(products[i].time);
     else {
       add(i);
       openCart();
@@ -322,21 +374,20 @@ document.querySelectorAll(".card").forEach((card, i) => {
   };
 });
 document.querySelectorAll("[data-time]").forEach((el) => {
-  el.onclick = () => animate(Number(el.dataset.time), "skip");
+  el.onclick = () => go(Number(el.dataset.time));
 });
 $("#basket").onclick = openCart;
 $("#return").onclick = () => {
   shop.close();
-  animate(products[selected()].time, "skip");
+  go(products[selected()].time);
 };
-action.onclick = () => {
-  if (seconds < 10.5) {
-    animate(products[0].time, "skip");
-    return;
-  }
-  if (seconds < 22.6) add(selected());
-  openCart();
-  if (seconds >= 22.6 && seconds < 39 && subtotal()) message.focus();
+$("#menu").onclick = () => menu.showModal();
+menu.onclose = shop.onclose = () => {
+  resize();
+  schedule();
+};
+menu.onclick = (event) => {
+  if (event.target === menu) menu.close();
 };
 $(".letter").onclick = () => {
   openCart();
@@ -344,48 +395,45 @@ $(".letter").onclick = () => {
 };
 for (const panel of [$(".cart"), $(".review"), $(".phone")])
   panel.onclick = openCart;
-play.onclick = () => {
-  if (mode === "movie") {
-    pause();
-    return;
+stage.addEventListener("keydown", (event) => {
+  if (
+    event.target.matches("section[role=button]:not(.card)") &&
+    [" ", "Enter"].includes(event.key)
+  ) {
+    event.preventDefault();
+    event.target.click();
   }
-  if (mode === "intro") pause();
-  if (seconds >= duration - 0.01 || seconds <= intro + 0.01) seek(0);
-  animate(duration, "movie");
-};
-slider.oninput = () => {
-  pause();
-  seek(Number(slider.value));
-};
-$("#experience").addEventListener("click", (event) => {
-  if (mode === "movie" && !event.target.closest("button,input")) pause();
 });
-window.addEventListener("resize", resize);
+window.addEventListener("resize", () => {
+  resize();
+  if (!shop.open && !menu.open) followScroll();
+});
 window.addEventListener(
   "scroll",
   () => {
-    if (shop.open || Math.abs(scrollY - position()) < 1.1) return;
-    pause();
-    render((duration * scrollY) / maxScroll);
+    if (!shop.open && !menu.open) followScroll();
   },
   { passive: true },
 );
-for (const event of ["wheel", "touchmove"]) {
-  window.addEventListener(
-    event,
-    () => {
-      if (mode !== "idle") pause();
-    },
-    { passive: true },
-  );
-}
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pause();
+  last = 0;
+  if (!document.hidden) schedule();
 });
 resize();
-if (location.hash === "#catalogo") seek(products[0].time);
-else if (location.hash === "#carrinho") {
-  seek(42);
-  openCart();
-} else if (location.hash === "#sobre") seek(6);
-else animate(intro, "intro");
+const routes = {
+  "#catalogo": 12.5,
+  "#sobre": 6,
+  "#carrinho": 42,
+  "#cartao": 28,
+};
+if (routes[location.hash]) go(routes[location.hash], true);
+prepare(() => {
+  ready = true;
+  target = scrollTime();
+  opening = !reduced.matches && target === intro;
+  seconds = opening ? 0 : target;
+  paint(seconds);
+  experience.classList.add("ready");
+  if (location.hash === "#carrinho") openCart();
+  schedule();
+});

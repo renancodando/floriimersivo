@@ -12,7 +12,7 @@
   <body>
     <main id="experience">
       <div class="stage">
-        <canvas class="garden" data-kind="0"></canvas>
+        <div class="garden"></div>
         <div class="shade"></div>
         <div class="ring"></div>
         <canvas class="rose" data-kind="1"></canvas>
@@ -42,7 +42,7 @@
           data-kind="2"
         ></canvas>
         <canvas class="flight" data-kind="2"></canvas>
-        <section class="letter">
+        <section class="letter" role="button" aria-label="Personalizar cartão">
           <small>Cartão de gratidão</small>
           <h2>Para a Ana</h2>
           <div class="paper"></div>
@@ -52,7 +52,7 @@
           <div class="keys"></div>
           <div class="stylo"><i></i></div>
         </section>
-        <section class="cart">
+        <section class="cart" role="button" aria-label="Abrir meu carrinho">
           <h2>Seu carrinho</h2>
           <div class="row">
             <canvas data-kind="2"></canvas
@@ -73,7 +73,7 @@
           <div class="row total">Total parcial <b id="total"></b></div>
           <div class="pay">Continuar com Pix</div>
         </section>
-        <section class="review">
+        <section class="review" role="button" aria-label="Preparar pedido">
           <small>Entrega surpresa</small>
           <h2>De Lia para Ana</h2>
           <p><em>Gratidão · Amiga</em>Identificar remetente · Sim</p>
@@ -83,7 +83,11 @@
           </p>
           <div class="pay">Enviar pelo WhatsApp</div>
         </section>
-        <section class="phone">
+        <section
+          class="phone"
+          role="button"
+          aria-label="Preparar pedido para WhatsApp"
+        >
           <div class="cap">RNCWEB<small>WhatsApp · Simulação</small></div>
           <div class="tape">
             <!-- prettier-ignore -->
@@ -142,7 +146,19 @@ Demonstração • Desenvolvido por RNCWEB</div>
           <p>Pedido enviado para conferência</p>
         </section>
         <div class="touch"></div>
-        <header>RNCWEB <small>✳</small></header>
+        <header>
+          <button id="home" data-time="2.15" aria-label="RNCWEB · Início">
+            RNCWEB
+          </button>
+          <button
+            id="menu"
+            aria-haspopup="dialog"
+            aria-controls="navigation"
+            aria-label="Menu e carrinho"
+          >
+            <small>✳</small><span id="count"></span>
+          </button>
+        </header>
         <footer>Ateliê fictício <span>Piúma · ES</span></footer>
         <div
           class="bar"
@@ -150,26 +166,17 @@ Demonstração • Desenvolvido por RNCWEB</div>
         ></div>
       </div>
       <canvas id="tunnel" aria-hidden="true"></canvas>
-      <nav aria-label="Ateliê">
-        <button id="home" data-time="2.24">RNCWEB</button>
-        <button data-time="6">Sobre</button>
-        <button data-time="12.5">Catálogo</button>
-        <button id="basket">Carrinho <b id="count">0</b></button>
-      </nav>
-      <div class="controls">
-        <button id="play">Reproduzir</button>
-        <input
-          type="range"
-          id="time"
-          min="0"
-          max="76"
-          step=".01"
-          value="0"
-          aria-label="Posição na animação"
-        />
-        <button id="action">Ver catálogo ↓</button>
-      </div>
     </main>
+    <dialog id="navigation" aria-label="Ateliê RNCWEB">
+      <form method="dialog"><button aria-label="Fechar menu">×</button></form>
+      <nav>
+        <button data-time="2.15">Início</button>
+        <button data-time="6">Sobre o ateliê</button>
+        <button data-time="12.5">Catálogo</button>
+        <button data-time="28">Cartão</button>
+        <button id="basket">Carrinho</button>
+      </nav>
+    </dialog>
     <dialog id="shop" aria-label="Seu pedido">
       <section id="carrinho">
         <button type="button" id="return">← Voltar ao catálogo</button>
