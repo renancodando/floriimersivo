@@ -648,3 +648,50 @@ dialog button {
 body:has(dialog[open]) .stage :is(.rose, .particle) {
   animation-play-state: paused;
 }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation-duration: 0.34s;
+  }
+  dialog::backdrop {
+    transition: background-color 0.2s ease;
+  }
+  #flowers button,
+  #choices button,
+  #feelings button,
+  .line button,
+  .cta {
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      box-shadow 0.2s,
+      scale 0.16s ease-out;
+  }
+  button:active,
+  .cta:active {
+    scale: 0.97;
+  }
+  @supports (transition-behavior: allow-discrete) {
+    dialog {
+      transition:
+        opacity 0.16s,
+        translate 0.16s,
+        display 0.16s allow-discrete,
+        overlay 0.16s allow-discrete;
+    }
+    dialog:not([open]) {
+      opacity: 0;
+      translate: 0 10px;
+      pointer-events: none;
+    }
+    dialog:not([open])::backdrop {
+      background: transparent;
+      pointer-events: none;
+    }
+    dialog::backdrop {
+      transition:
+        background 0.18s,
+        display 0.18s allow-discrete,
+        overlay 0.18s allow-discrete;
+    }
+  }
+}

@@ -133,9 +133,28 @@ for (const [group, ...names] of fields) {
   $("#details").append(box);
 }
 const message = form.elements["Cartão"];
-let stop;
+let stop, penMotion;
 message.oninput = () => {
+  const pen = $("#pen");
+  const start = reduced.matches ? null : pen.getBoundingClientRect();
+  penMotion?.cancel();
   $("#writing").textContent = message.value;
+  if (start) {
+    const end = pen.getBoundingClientRect();
+    const x = start.x - end.x,
+      y = start.y - end.y;
+    const returning = Math.abs(y) > 18;
+    const frames = [{ transform: "translate(" + x + "px," + y + "px)" }];
+    if (returning)
+      frames.push({
+        transform: "translate(" + x * 0.5 + "px," + (y * 0.5 - 15) + "px)",
+      });
+    frames.push({ transform: "translate(0,0)" });
+    penMotion = pen.animate(frames, {
+      duration: returning ? 210 : 105,
+      easing: "cubic-bezier(.2,.65,.35,1)",
+    });
+  }
   $("#pen").classList.add("active");
   clearTimeout(stop);
   stop = setTimeout(() => $("#pen").classList.remove("active"), 320);
@@ -210,7 +229,7 @@ let frame = 0,
   last = 0,
   opening = false,
   ready = false;
-let guide,
+let velocity = 0,
   settleTimer,
   fingerDown = false;
 const transitions = [
@@ -233,7 +252,7 @@ function settle(direction) {
     opening ||
     shop.open ||
     menu.open ||
-    guide ||
+    collection.open ||
     document.hidden
   )
     return;
@@ -252,14 +271,14 @@ for (const name of ["touchend", "touchcancel"])
     name,
     (event) => {
       fingerDown = event.touches.length > 0;
-      if (!fingerDown && !guide) armSettle();
+      if (!fingerDown) armSettle();
     },
     { passive: true },
   );
 let direction = 1;
 function armSettle() {
   clearTimeout(settleTimer);
-  if (!fingerDown) settleTimer = setTimeout(() => settle(direction), 180);
+  if (!fingerDown) settleTimer = setTimeout(() => settle(direction), 250);
 }
 
 function resize() {
@@ -291,29 +310,42 @@ function schedule() {
 }
 function tick(now) {
   frame = 0;
-  const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+  const dt = last ? Math.max(0, Math.min(0.025, (now - last) / 1000)) : 1 / 60;
   last = now;
   if (reduced.matches) seconds = target;
   else if (opening) seconds = Math.min(intro, seconds + dt);
-  else if (guide) {
-    guide.elapsed += dt;
-    const p = Math.min(1, guide.elapsed / guide.length);
-    seconds = guide.from + (target - guide.from) * p * p * (3 - 2 * p);
-  } else seconds += (target - seconds) * (1 - Math.exp(-dt * 14));
-  if (Math.abs(target - seconds) < 0.004) seconds = target;
+  else {
+    // Critically damped motion. Preserve velocity across scroll events and
+    // limit catch-up after a missed frame without rounding the timeline.
+    const delta = target - seconds;
+    const omega = fingerDown ? 38 : 23;
+    const decay = Math.exp(-omega * dt);
+    const slope = velocity - omega * delta;
+    const advance = delta + (slope * dt - delta) * decay;
+    const limit = dt * Math.min(50, 10 + Math.abs(delta) * 2);
+    const step = Math.max(-limit, Math.min(limit, advance));
+    velocity =
+      step === advance ? (velocity - omega * slope * dt) * decay : step / dt;
+    seconds += step;
+    if (
+      Math.sign(target - seconds) !== Math.sign(delta) ||
+      (Math.abs(target - seconds) < 0.002 && Math.abs(velocity) < 0.08)
+    )
+      seconds = target;
+  }
   const atRest = seconds === target;
   stage.classList.toggle("resting", atRest && seconds === intro);
   paint(seconds);
   if (atRest) {
     opening = false;
-    guide = null;
+    velocity = 0;
     last = 0;
   } else schedule();
 }
 function followScroll() {
   const next = scrollTime();
   if (Math.abs(next - target) < 0.0001) return;
-  guide = null;
+
   direction = next > target ? 1 : -1;
   armSettle();
   opening = false;
@@ -324,21 +356,20 @@ function go(time, instant = false) {
   clearTimeout(settleTimer);
   menu.close();
   opening = false;
-  guide = null;
+
+  const jump = instant || reduced.matches;
   window.scrollTo({
     top: (maxScroll * (time - intro)) / (duration - intro),
-    behavior: "instant",
+    behavior: jump ? "instant" : "smooth",
   });
-  target = scrollTime();
-  const delta = Math.abs(target - seconds);
-  if (reduced.matches || instant || delta > 12) seconds = target;
-  else if (delta > 0.01)
-    guide = {
-      from: seconds,
-      elapsed: 0,
-      length: Math.min(1.12, 0.25 + delta * 0.11),
-    };
-  schedule();
+  if (jump) {
+    target = seconds = scrollTime();
+    velocity = 0;
+    schedule();
+  } else {
+    followScroll();
+    schedule();
+  }
 }
 function openCart() {
   menu.close();
@@ -389,6 +420,9 @@ let currentGroup = 0;
 // between rows instead of reading the large stage surfaces on every tap.
 const thumbnails = new Map();
 function showCollection(group) {
+  const changing = collection.open && group !== currentGroup;
+  const direction = group > currentGroup ? 1 : -1;
+  if (collection.open && !changing) return;
   currentGroup = group;
   const title = featured[group].feeling;
   $("#collectionTitle").textContent = title;
@@ -426,6 +460,10 @@ function showCollection(group) {
     const choose = button("+ Adicionar", () => {
       add(i);
       refreshCollection();
+      if (!reduced.matches)
+        choose.animate([{ scale: "1" }, { scale: ".96" }, { scale: "1" }], {
+          duration: 190,
+        });
     });
     choose.setAttribute("aria-label", "Adicionar " + p.name);
     choose.dataset.product = i;
@@ -434,6 +472,20 @@ function showCollection(group) {
   });
   refreshCollection();
   if (!collection.open) collection.showModal();
+  if (changing && !reduced.matches) {
+    const list = $("#flowers");
+    list.getAnimations().forEach((a) => a.cancel());
+    list.animate(
+      [
+        {
+          opacity: 0.35,
+          transform: "translate3d(" + direction * 24 + "px,0,0)",
+        },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 265, easing: "cubic-bezier(.2,.7,.2,1)" },
+    );
+  }
   collection.scrollTop = 0;
 }
 function refreshCollection() {
@@ -481,9 +533,14 @@ stage.addEventListener("keydown", (event) => {
     event.target.click();
   }
 });
+let resizeFrame = 0;
 window.addEventListener("resize", () => {
-  resize();
-  if (!shop.open && !menu.open && !collection.open) followScroll();
+  if (!resizeFrame)
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resize();
+      if (!shop.open && !menu.open && !collection.open) followScroll();
+    });
 });
 window.addEventListener(
   "scroll",
