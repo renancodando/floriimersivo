@@ -1,98 +1,10 @@
+import { startMusic, stopMusic, scheduleMusic } from "./audio.js";
+import { products } from "./products.js";
+import { illustration } from "./botany.js";
+import { paint } from "./scene.js";
 const $ = (selector) => document.querySelector(selector);
-const products = [
-  {
-    name: "Rubi Intenso",
-    feeling: "Amor",
-    price: 22990,
-    hue: 350,
-    description: "Rosas rubi, folhagens e laço de cetim",
-  },
-  {
-    name: "Fim de tarde",
-    feeling: "Amizade",
-    price: 15900,
-    hue: 24,
-    description: "Rosas em tons quentes de pêssego",
-  },
-  {
-    name: "Cor de festa",
-    feeling: "Gratidão",
-    price: 12900,
-    hue: 331,
-    description: "Rosas rosadas com folhagens verdes",
-  },
-];
 const money = (cents) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-function layer(parent, type, style) {
-  const el = document.createElement("div");
-  el.className = type;
-  el.style.cssText = style;
-  parent.append(el);
-  return el;
-}
-function rose(parent, x, y, size, hue, turn, large = false) {
-  const flower = layer(
-    parent,
-    "rose",
-    `width:${size}%;aspect-ratio:1;left:${x}%;top:${y}%;--turn:${turn}deg`,
-  );
-  const count = large ? 41 : 24;
-  for (let i = 0; i < count; i++) {
-    const depth = i / count;
-    const angle = i * 137.51 + Math.sin(i * 1.3) * 14;
-    const length = 49 * Math.pow(1 - depth, 1.42) + 1.7;
-    const light = 55 + 8 * Math.sin(i * 2) - depth * 19 + (hue === 24 ? 15 : 0);
-    const edge = 38 + 17 * Math.sin(i * 3.6);
-    layer(
-      flower,
-      "petal",
-      `
-      width:${length * (1.29 + depth * 0.63)}%;height:${length}%;
-      --angle:${angle}deg;--lip:${7 + 14 * Math.cos(i) ** 2}%;
-      --curve:${edge}% ${100 - edge}% 54% 48% / ${30 + 22 * Math.cos(i)}% 36% 68% 60%;
-      --slant:${19 * Math.cos(i * 2)}deg;
-      --mid:hsl(${hue} 78% ${light}%);--tip:hsl(${hue + 7} 95% ${light + 26}%)`,
-    );
-  }
-  if (large) {
-    for (let i = 0; i < 39; i++) {
-      const r = 12 + 29 * Math.sin(i * 1.2) ** 2;
-      layer(
-        flower,
-        "dew",
-        `width:${0.5 + 1.9 * Math.cos(i * 9) ** 6}%;top:${50 + r * Math.sin(i * 5)}%;left:${50 + r * Math.cos(i * 5)}%`,
-      );
-    }
-  }
-}
-function bouquet(parent, hue) {
-  parent.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 10; i++)
-    layer(parent, "leaf", `--angle:${i * 20 - 90}deg; height:38%`);
-  for (const [x, y, d, offset] of [
-    [29, 35, 33, -8],
-    [66, 33, 37, 4],
-    [49, 24, 34, 0],
-    [21, 51, 27, 6],
-    [78, 51, 26, -13],
-    [41, 54, 38, 8],
-    [61, 52, 34, -2],
-  ]) {
-    rose(parent, x, y, d, hue + offset, x * 3);
-  }
-}
-for (let i = 0; i < 11; i++)
-  layer($(".bloom"), "leaf", `--angle:${i * 32 + 4}deg`);
-rose($(".bloom"), 50, 50, 86, 352, -8, true);
-bouquet($(".still"), 346);
-for (let i = 0; i < 16; i++) {
-  layer(
-    $(".garden"),
-    "fleck",
-    `left:${(i * 31 + 11) % 99}%;top:${(i * 47 + 17) % 95}%;width:${0.6 + (i % 4)}vw;rotate:${i * 63}deg;filter:blur(${i % 4}px);animation-delay:-${i}s`,
-  );
-}
 const cart = products.map(() => 0);
 const subtotal = () =>
   products.reduce((sum, p, i) => sum + p.price * cart[i], 0);
@@ -103,39 +15,13 @@ function button(text, click) {
   el.onclick = click;
   return el;
 }
-function filter(feeling) {
-  for (const tab of $("#filters").children)
-    tab.setAttribute("aria-pressed", tab.textContent === feeling);
-  for (const card of $("#products").children)
-    card.hidden = feeling !== "Todos" && card.dataset.feeling !== feeling;
-}
-for (const feeling of ["Todos", ...products.map((p) => p.feeling)]) {
-  $("#filters").append(button(feeling, () => filter(feeling)));
-}
-products.forEach((p, i) => {
-  const card = document.createElement("article");
-  card.dataset.feeling = p.feeling;
-  card.innerHTML = `<div class="display"></div><h3>${p.name}</h3><p>${p.description}</p><p>${money(p.price)}</p>`;
-  bouquet(card.firstChild, p.hue);
-  card.append(
-    button("Adicionar ao carrinho", () => {
-      cart[i]++;
-      update();
-      $("#notice").innerHTML =
-        `${cart[i]} × ${p.name} · <a href="#carrinho">Ver carrinho</a>`;
-    }),
-  );
-  $("#products").append(card);
-});
-filter("Todos");
 function update() {
   const total = cart.reduce((a, b) => a + b, 0);
   $("#count").textContent = total;
+  $("#basket").setAttribute("aria-label", "Carrinho, " + total + " itens");
   $("#order").hidden = !total;
-  $("#items").innerHTML = total
-    ? ""
-    : '<a href="#catalogo">Escolha um arranjo no catálogo ↑</a>';
-  $("#notice").textContent = "";
+  $("#items").innerHTML = total ? "" : "Escolha um arranjo para começar.";
+
   products.forEach((p, i) => {
     if (!cart[i]) return;
     const row = document.createElement("div");
@@ -144,6 +30,7 @@ function update() {
     for (const step of [-1, 1]) {
       const label = step === 1 ? "Adicionar" : "Retirar";
       const control = button(step === 1 ? "+" : "−", () => {
+        orderId = undefined;
         cart[i] += step;
         update();
         document.getElementById(label + i)?.focus({ preventScroll: true });
@@ -254,8 +141,11 @@ message.oninput = () => {
 };
 form.elements["Assinatura"].oninput = (event) =>
   ($("#sign").textContent = event.target.value);
-$("#back").onclick = () => $("dialog").close();
+$("#back").onclick = () => $("#preview").close();
 let orderId;
+form.addEventListener("input", () => {
+  orderId = undefined;
+});
 form.onsubmit = (event) => {
   event.preventDefault();
   if (!subtotal()) return;
@@ -302,5 +192,200 @@ form.onsubmit = (event) => {
   const text = lines.join("\n");
   $("pre").textContent = text;
   $("#send").href = "https://wa.me/?text=" + encodeURIComponent(text);
-  $("dialog").showModal();
+  $("#preview").showModal();
 };
+
+const shop = $("#shop");
+const slider = $("#time");
+const play = $("#play");
+const action = $("#action");
+const stage = $(".stage");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const duration = 76;
+const intro = 2.24;
+let seconds = 0;
+let frame;
+let mode = "idle";
+let maxScroll = 0;
+
+function render(time) {
+  seconds = Math.max(0, Math.min(time, duration));
+  slider.value = seconds;
+  slider.setAttribute("aria-valuetext", Math.round(seconds) + " segundos");
+  stage.classList.toggle("resting", mode === "idle" && seconds < 2.7);
+  paint(seconds);
+  const inOrder = seconds >= 24 && seconds <= 71;
+  $("#experience").classList.toggle("ordering", inOrder);
+  action.textContent =
+    seconds < 10.5
+      ? "Ver catálogo ↓"
+      : seconds < 22.6
+        ? "Adicionar +"
+        : seconds < 39
+          ? "Escrever cartão"
+          : "Fazer pedido";
+}
+
+function pause() {
+  stopMusic();
+  cancelAnimationFrame(frame);
+  mode = "idle";
+  stage.classList.toggle("resting", seconds < 2.7);
+  play.textContent = seconds >= duration ? "Rever" : "Reproduzir";
+  document.body.classList.remove("playing");
+}
+function position() {
+  return Math.round((seconds / duration) * maxScroll);
+}
+function seek(time) {
+  render(time);
+  window.scrollTo(0, position());
+}
+function animate(target, kind) {
+  pause();
+  if (reduced.matches && kind !== "movie") {
+    seek(target);
+    return;
+  }
+  mode = kind;
+  stage.classList.remove("resting");
+  if (kind === "movie") startMusic(seconds);
+  const start = performance.now(),
+    from = seconds;
+  const length =
+    kind === "skip"
+      ? Math.min(1.5, Math.abs(target - from) * 0.38)
+      : Math.abs(target - from);
+  if (kind === "movie") play.textContent = "Pausar";
+  document.body.classList.toggle("playing", kind === "movie");
+  function tick(now) {
+    const progress = length
+      ? Math.min(1, Math.max(0, now - start) / (length * 1000))
+      : 1;
+    const fraction =
+      kind === "skip" ? progress * progress * (3 - 2 * progress) : progress;
+    scheduleMusic();
+    seek(from + (target - from) * fraction);
+    if (progress < 1) frame = requestAnimationFrame(tick);
+    else pause();
+  }
+  frame = requestAnimationFrame(tick);
+}
+function resize() {
+  const width = innerWidth,
+    height = innerHeight;
+  const scale = Math.min(width / 720, height / 1280);
+  stage.style.setProperty("--scale", scale);
+  stage.style.setProperty("--wide", width / scale + "px");
+  stage.style.setProperty("--high", height / scale + "px");
+  maxScroll = document.documentElement.scrollHeight - height;
+  seek(seconds);
+}
+function openCart() {
+  pause();
+  shop.showModal();
+  shop.scrollTop = 0;
+}
+function add(i) {
+  orderId = undefined;
+  cart[i]++;
+  update();
+}
+products.forEach((p, i) => {
+  const choice = button("", () => add(i));
+  const art = document.createElement("canvas");
+  illustration(art, p.kind);
+  const price = document.createElement("span");
+  price.textContent = "+ " + money(p.price);
+  choice.append(art, p.name, price);
+  choice.setAttribute("aria-label", "Adicionar ao carrinho · " + p.name);
+  $("#choices").append(choice);
+});
+function selected() {
+  return seconds < 14.78 ? 0 : seconds < 18.98 ? 1 : 2;
+}
+document.querySelectorAll(".card").forEach((card, i) => {
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.onkeydown = (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      card.click();
+    }
+  };
+  card.onclick = () => {
+    if (selected() !== i) animate(products[i].time, "skip");
+    else {
+      add(i);
+      openCart();
+    }
+  };
+});
+document.querySelectorAll("[data-time]").forEach((el) => {
+  el.onclick = () => animate(Number(el.dataset.time), "skip");
+});
+$("#basket").onclick = openCart;
+$("#return").onclick = () => {
+  shop.close();
+  animate(products[selected()].time, "skip");
+};
+action.onclick = () => {
+  if (seconds < 10.5) {
+    animate(products[0].time, "skip");
+    return;
+  }
+  if (seconds < 22.6) add(selected());
+  openCart();
+  if (seconds >= 22.6 && seconds < 39 && subtotal()) message.focus();
+};
+$(".letter").onclick = () => {
+  openCart();
+  if (subtotal()) message.focus();
+};
+for (const panel of [$(".cart"), $(".review"), $(".phone")])
+  panel.onclick = openCart;
+play.onclick = () => {
+  if (mode === "movie") {
+    pause();
+    return;
+  }
+  if (mode === "intro") pause();
+  if (seconds >= duration - 0.01 || seconds <= intro + 0.01) seek(0);
+  animate(duration, "movie");
+};
+slider.oninput = () => {
+  pause();
+  seek(Number(slider.value));
+};
+$("#experience").addEventListener("click", (event) => {
+  if (mode === "movie" && !event.target.closest("button,input")) pause();
+});
+window.addEventListener("resize", resize);
+window.addEventListener(
+  "scroll",
+  () => {
+    if (shop.open || Math.abs(scrollY - position()) < 1.1) return;
+    pause();
+    render((duration * scrollY) / maxScroll);
+  },
+  { passive: true },
+);
+for (const event of ["wheel", "touchmove"]) {
+  window.addEventListener(
+    event,
+    () => {
+      if (mode !== "idle") pause();
+    },
+    { passive: true },
+  );
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
+resize();
+if (location.hash === "#catalogo") seek(products[0].time);
+else if (location.hash === "#carrinho") {
+  seek(42);
+  openCart();
+} else if (location.hash === "#sobre") seek(6);
+else animate(intro, "intro");

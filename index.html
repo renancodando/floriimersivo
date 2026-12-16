@@ -5,46 +5,176 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#091e18" />
     <title>RNCWEB · Ateliê floral</title>
+    <link rel="stylesheet" href="scene.css" />
     <link rel="stylesheet" href="style.css" />
-    <script defer src="app.js"></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <header>
-      <a class="logo" href="#inicio">RNCWEB</a>
-      <nav><a href="#sobre">Sobre</a><a href="#catalogo">Catálogo</a></nav>
-      <a class="bag" href="#carrinho">Carrinho <b id="count">0</b></a>
-    </header>
-    <main>
-      <section id="inicio">
-        <div class="garden" aria-hidden="true"><div class="bloom"></div></div>
-        <div class="intro">
-          <small>Ateliê floral &nbsp; / &nbsp; Piúma, ES</small>
+    <main id="experience">
+      <div class="stage">
+        <canvas class="garden" data-kind="0"></canvas>
+        <div class="shade"></div>
+        <div class="ring"></div>
+        <canvas class="rose" data-kind="1"></canvas>
+        <section class="hero">
+          <small>Ateliê floral</small>
           <h1>Um jardim<br /><em>nas mãos.</em></h1>
-          <a class="cta" href="#catalogo">Escolher flores <span>↓</span></a>
-        </div>
-      </section>
-      <section id="sobre">
-        <div class="still" aria-hidden="true"></div>
-        <div>
+        </section>
+        <section class="about">
           <small>Sobre o ateliê</small>
-          <h2>De Piúma, <em>com carinho.</em></h2>
+          <h2>RNCWEB</h2>
+          <div class="window"><canvas data-kind="4"></canvas></div>
           <p>
-            Na RNCWEB, a manhã começa com a escolha das flores da estação.
-            Montamos cada arranjo à mão e levamos suas palavras junto, num
-            cartão assinado por você.
+            Somos um ateliê de Piúma. Toda manhã, escolhemos flores da estação e
+            montamos cada arranjo à mão.
           </p>
-        </div>
-      </section>
-      <section id="catalogo">
-        <small>Catálogo da estação</small>
-        <h2>O que você quer <em>dizer?</em></h2>
-        <div id="filters"></div>
-        <div id="products"></div>
-        <p id="notice" role="status"></p>
-      </section>
+          <p><em>Seu recado vai num cartão escrito à mão.</em></p>
+        </section>
+        <section class="catalog">
+          <small>Catálogo</small>
+          <h2>O que você quer dizer?</h2>
+          <div class="tags"></div>
+        </section>
+        <div id="slides"></div>
+        <canvas
+          class="end"
+          style="left: 30px; top: 135px; width: 660px; height: 685px"
+          data-kind="2"
+        ></canvas>
+        <canvas class="flight" data-kind="2"></canvas>
+        <section class="letter">
+          <small>Cartão de gratidão</small>
+          <h2>Para a Ana</h2>
+          <div class="paper"></div>
+          <div class="pocket"></div>
+          <div class="flap"></div>
+          <div class="seal">R</div>
+          <div class="keys"></div>
+          <div class="stylo"><i></i></div>
+        </section>
+        <section class="cart">
+          <h2>Seu carrinho</h2>
+          <div class="row">
+            <canvas data-kind="2"></canvas
+            ><b
+              ><strong>Rubi Intenso</strong><br /><span
+                >R$ 229,90 por buquê</span
+              ><br /><br />−　 <b id="qty"></b>　 ＋</b
+            ><b id="line"></b>
+          </div>
+          <hr />
+          <div class="row">Cartão para Ana <b>Grátis</b></div>
+          <div class="row">Subtotal <b id="sub"></b></div>
+          <hr />
+          <div class="row">Entrega <span id="cep"></span></div>
+          <div class="row"><span id="place"></span><b id="shipping"></b></div>
+          <div class="row">Pagamento <b id="discount"></b></div>
+          <hr />
+          <div class="row total">Total parcial <b id="total"></b></div>
+          <div class="pay">Continuar com Pix</div>
+        </section>
+        <section class="review">
+          <small>Entrega surpresa</small>
+          <h2>De Lia para Ana</h2>
+          <p><em>Gratidão · Amiga</em>Identificar remetente · Sim</p>
+          <p><em>16 de dezembro · Manhã</em>Centro, Piúma · ES</p>
+          <p>
+            <em>Pix · Total a confirmar</em>Comprovante selecionado<br />IMG_3311.png
+          </p>
+          <div class="pay">Enviar pelo WhatsApp</div>
+        </section>
+        <section class="phone">
+          <div class="cap">RNCWEB<small>WhatsApp · Simulação</small></div>
+          <div class="tape">
+            <!-- prettier-ignore -->
+            <div class="bubble"><b>PEDIDO DEMONSTRATIVO RNCWEB
+RNCMXNK92IAA8SE</b>
+14/12/2026, 14:45:20
+
+Olá, RNCWEB! Quero solicitar um pedido demonstrativo.
+• 2x Rubi Intenso — R$ 459,80
+Subtotal: R$ 459,80
+
+<b>COMPRADOR</b>
+Nome: Lia Duarte
+WhatsApp: +55 28 9XXXX-0101
+
+<b>DESTINATÁRIO</b>
+Nome: Ana Luz
+Telefone: (28) 9XXXX-0202
+Ocasião: Gratidão
+Relação: Amiga
+Surpresa: Sim
+Identificar remetente: Sim
+Contato: Somente se necessário
+
+<b>RECEBIMENTO</b>
+Entrega
+CEP: 29295-000
+Rua: Alameda das Dálias
+Número: 42
+Bairro: Centro
+Cidade/UF: Piúma/ES
+Complemento: Casa 2
+Referência: Portão verde
+Se ausente: Contatar comprador
+Data: 2026-12-16
+Período: Manhã
+Cartão: Ana, obrigada por ficar quando eu precisei.
+Assinatura: Com carinho, Lia
+Observações: Tocar a campainha.
+
+<b>PAGAMENTO</b>
+Total final a confirmar
+Forma: Pix
+Beneficiário: Renan Pereira Fabres — Piúma/ES
+Comprovante selecionado: IMG_3311.png; sujeito à conferência na conversa.
+Aguardar confirmação do total antes de pagar.
+Status: sem confirmação bancária.
+
+Demonstração • Desenvolvido por RNCWEB</div>
+          </div>
+          <div class="base">14:45　·　Envio demonstrativo</div>
+        </section>
+        <section class="confirm">
+          <small>RNCWEB · Demonstração</small>
+          <h2>Um carinho<br /><em>para Ana.</em></h2>
+          <p>Pedido enviado para conferência</p>
+        </section>
+        <div class="touch"></div>
+        <header>RNCWEB <small>✳</small></header>
+        <footer>Ateliê fictício <span>Piúma · ES</span></footer>
+        <div
+          class="bar"
+          style="bottom: 108px; left: 54px; height: 2px; background: #ffceba"
+        ></div>
+      </div>
+      <canvas id="tunnel" aria-hidden="true"></canvas>
+      <nav aria-label="Ateliê">
+        <button id="home" data-time="2.24">RNCWEB</button>
+        <button data-time="6">Sobre</button>
+        <button data-time="12.5">Catálogo</button>
+        <button id="basket">Carrinho <b id="count">0</b></button>
+      </nav>
+      <div class="controls">
+        <button id="play">Reproduzir</button>
+        <input
+          type="range"
+          id="time"
+          min="0"
+          max="76"
+          step=".01"
+          value="0"
+          aria-label="Posição na animação"
+        />
+        <button id="action">Ver catálogo ↓</button>
+      </div>
+    </main>
+    <dialog id="shop" aria-label="Seu pedido">
       <section id="carrinho">
-        <small>Seu presente</small>
-        <h2>Carrinho</h2>
+        <button type="button" id="return">← Voltar ao catálogo</button>
+        <h2>Seu carrinho</h2>
+        <div id="choices"></div>
         <div id="items"></div>
         <form id="order" hidden>
           <div class="split">
@@ -61,7 +191,7 @@
                 >Assinatura<input name="Assinatura" maxlength="45"
               /></label>
             </div>
-            <div class="paper">
+            <div class="note">
               <span id="writing"></span><i id="pen"></i>
               <p id="sign"></p>
             </div>
@@ -84,9 +214,8 @@
           <button class="cta">Revisar pedido <span>→</span></button>
         </form>
       </section>
-    </main>
-    <footer>RNCWEB · Ateliê demonstrativo · Valores ilustrativos</footer>
-    <dialog>
+    </dialog>
+    <dialog id="preview" aria-label="Revisar pedido">
       <button id="back">← Editar pedido</button>
       <pre></pre>
       <a id="send" class="cta" target="_blank" rel="noopener noreferrer"
