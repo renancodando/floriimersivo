@@ -1,4 +1,4 @@
-import { products } from "./products.js";
+import { products, featured } from "./products.js";
 
 import { paint, prepare } from "./scene.js";
 const $ = (selector) => document.querySelector(selector);
@@ -343,7 +343,7 @@ function add(i) {
   cart[i]++;
   update();
 }
-products.forEach((p, i) => {
+featured.forEach((p, i) => {
   const choice = button("", () => add(i));
   const art = document.createElement("canvas");
   art.dataset.kind = p.kind;
@@ -376,13 +376,74 @@ document.querySelectorAll(".card").forEach((card, i) => {
 document.querySelectorAll("[data-time]").forEach((el) => {
   el.onclick = () => go(Number(el.dataset.time));
 });
+const collection = $("#collection");
+let currentGroup = 0;
+function showCollection(group) {
+  currentGroup = group;
+  const title = featured[group].feeling;
+  $("#collectionTitle").textContent = title;
+  $("#flowers").replaceChildren();
+  [...$("#feelings").children].forEach((item, i) =>
+    item.setAttribute("aria-pressed", i === group),
+  );
+  products.forEach((p, i) => {
+    if (p.feeling !== title) return;
+    const row = document.createElement("article");
+    const canvas = document.createElement("canvas");
+    const original = stage.querySelector('canvas[data-kind="' + p.kind + '"]');
+    canvas.width = 360;
+    canvas.height = (360 * original.height) / original.width;
+    canvas
+      .getContext("2d")
+      .drawImage(original, 0, 0, canvas.width, canvas.height);
+    if (p.kind >= 3) canvas.style.objectFit = "cover";
+    canvas.style.filter = "hue-rotate(" + (p.hue || 0) + "deg)";
+    const info = document.createElement("div");
+    info.innerHTML =
+      "<h3>" +
+      p.name +
+      "</h3><p>" +
+      p.description +
+      "</p><strong>" +
+      money(p.price) +
+      "</strong>";
+    const choose = button("+ Adicionar", () => {
+      add(i);
+      refreshCollection();
+    });
+    choose.setAttribute("aria-label", "Adicionar " + p.name);
+    choose.dataset.product = i;
+    row.append(canvas, info, choose);
+    $("#flowers").append(row);
+  });
+  refreshCollection();
+  if (!collection.open) collection.showModal();
+  collection.scrollTop = 0;
+}
+function refreshCollection() {
+  $("#viewCart").textContent = "Ver carrinho · " + money(subtotal());
+  for (const item of document.querySelectorAll("#flowers button")) {
+    const qty = cart[item.dataset.product];
+    item.textContent = qty
+      ? "+ Adicionar · " + qty + " no carrinho"
+      : "+ Adicionar";
+  }
+}
+document.querySelectorAll(".tags button").forEach((tag, i) => {
+  tag.onclick = () => showCollection(i);
+  tag.setAttribute("aria-haspopup", "dialog");
+  $("#feelings").append(button(featured[i].feeling, () => showCollection(i)));
+});
+collection.onclose = () => go(featured[currentGroup].time);
+$("#viewCart").onclick = openCart;
 $("#basket").onclick = openCart;
 $("#return").onclick = () => {
   shop.close();
-  go(products[selected()].time);
+  if (!collection.open) go(products[selected()].time);
 };
 $("#menu").onclick = () => menu.showModal();
 menu.onclose = shop.onclose = () => {
+  if (collection.open) refreshCollection();
   resize();
   schedule();
 };

@@ -536,3 +536,111 @@ dialog button {
   top: 0;
   left: 0;
 }
+
+#collection {
+  width: min(94vw, 780px);
+  padding: clamp(14px, 4vw, 32px);
+  background: #102419;
+  color: #fff5e5;
+  border: 1px solid #ffd3ae45;
+}
+#collection h2 {
+  font: italic 48px Georgia;
+  text-align: center;
+  margin: 0 0 12px;
+}
+#collection button {
+  border-color: #fff4;
+  min-height: 42px;
+}
+#feelings {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+#feelings button {
+  font: italic clamp(16px, 4vw, 22px) Georgia;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 0;
+}
+#feelings [aria-pressed="true"] {
+  color: #ffc0ad;
+  box-shadow: inset 0 -1px;
+}
+#flowers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#flowers article {
+  background: #faf0dc;
+  color: #22382a;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+}
+#flowers canvas {
+  width: 100%;
+  height: clamp(120px, 20vh, 190px);
+  object-fit: contain;
+  border-radius: 10px;
+}
+#flowers canvas {
+  object-position: 90% center;
+}
+#flowers canvas {
+  background: radial-gradient(#657660, #192c21);
+}
+#flowers h3 {
+  font: 26px Georgia;
+  margin: 10px 0 0;
+}
+#flowers p {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+#flowers button {
+  background: #194531;
+  color: white;
+  width: 100%;
+  padding: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+#flowers article div {
+  flex: 1;
+}
+#viewCart {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  background: #ffcfb5;
+  color: #132b20;
+  margin-top: 15px;
+  box-shadow: 0 4px 18px #10181266;
+}
+@media (max-width: 560px) {
+  #flowers {
+    grid-template-columns: 1fr;
+  }
+  #flowers article {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    column-gap: 12px;
+    align-items: center;
+  }
+  #flowers canvas {
+    grid-row: span 2;
+    height: 100%;
+    max-height: 170px;
+  }
+  #flowers h3 {
+    font-size: 22px;
+    margin: 0;
+  }
+  #collection h2 {
+    font-size: 36px;
+  }
+}

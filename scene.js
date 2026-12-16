@@ -1,7 +1,7 @@
 import { drift } from "./petals.js";
 import { write } from "./handwriting.js";
 import { drawTunnel, warmTunnel } from "./tunnel.js";
-import { products } from "./products.js";
+import { featured as products } from "./products.js";
 const stage = document.querySelector(".stage");
 const cache = new Map();
 const get = (s) => {
