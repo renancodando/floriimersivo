@@ -279,7 +279,14 @@ function scrollTime() {
 // The native scroll position is the source of truth. No repeated scrollTo,
 // including while the mobile browser changes the height of its toolbars.
 function schedule() {
-  if (ready && !frame && !document.hidden && !shop.open && !menu.open)
+  if (
+    ready &&
+    !frame &&
+    !document.hidden &&
+    !shop.open &&
+    !menu.open &&
+    !collection.open
+  )
     frame = requestAnimationFrame(tick);
 }
 function tick(now) {
@@ -378,6 +385,9 @@ document.querySelectorAll("[data-time]").forEach((el) => {
 });
 const collection = $("#collection");
 let currentGroup = 0;
+// Each collection contains one of each shape. Move the same four canvases
+// between rows instead of reading the large stage surfaces on every tap.
+const thumbnails = new Map();
 function showCollection(group) {
   currentGroup = group;
   const title = featured[group].feeling;
@@ -389,14 +399,20 @@ function showCollection(group) {
   products.forEach((p, i) => {
     if (p.feeling !== title) return;
     const row = document.createElement("article");
-    const canvas = document.createElement("canvas");
-    const original = stage.querySelector('canvas[data-kind="' + p.kind + '"]');
-    canvas.width = 360;
-    canvas.height = (360 * original.height) / original.width;
-    canvas
-      .getContext("2d")
-      .drawImage(original, 0, 0, canvas.width, canvas.height);
-    if (p.kind >= 3) canvas.style.objectFit = "cover";
+    let canvas = thumbnails.get(p.kind);
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      const original = stage.querySelector(
+        'canvas[data-kind="' + p.kind + '"]',
+      );
+      canvas.width = 360;
+      canvas.height = (360 * original.height) / original.width;
+      canvas
+        .getContext("2d")
+        .drawImage(original, 0, 0, canvas.width, canvas.height);
+      if (p.kind >= 3) canvas.style.objectFit = "cover";
+      thumbnails.set(p.kind, canvas);
+    }
     canvas.style.filter = "hue-rotate(" + (p.hue || 0) + "deg)";
     const info = document.createElement("div");
     info.innerHTML =
@@ -467,12 +483,12 @@ stage.addEventListener("keydown", (event) => {
 });
 window.addEventListener("resize", () => {
   resize();
-  if (!shop.open && !menu.open) followScroll();
+  if (!shop.open && !menu.open && !collection.open) followScroll();
 });
 window.addEventListener(
   "scroll",
   () => {
-    if (!shop.open && !menu.open) followScroll();
+    if (!shop.open && !menu.open && !collection.open) followScroll();
   },
   { passive: true },
 );

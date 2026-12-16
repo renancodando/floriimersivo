@@ -644,3 +644,7 @@ dialog button {
     font-size: 36px;
   }
 }
+/* Pause ambient motion under modal sheets without resetting its phase. */
+body:has(dialog[open]) .stage :is(.rose, .particle) {
+  animation-play-state: paused;
+}

@@ -96,7 +96,7 @@ const ease = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
 };
-let previousPanel;
+let previousPanel, lastPage;
 function visible(selector, show) {
   const el = get(selector);
   if (el.hidden === show) el.hidden = !show;
@@ -220,14 +220,18 @@ export function paint(real) {
       if (node.inert !== inert) node.inert = inert;
     }
 
+    const changed = lastPage !== page;
+    lastPage = page;
     cards.forEach((c, i) => {
       const d = i - page;
       const activeIndex = Math.abs(d) <= 0.5 ? 0 : -1;
       if (c.tabIndex !== activeIndex) c.tabIndex = activeIndex;
       const active = Math.max(0, 1 - Math.abs(d));
-      const tag = tags[i];
-      tag.style.color = "rgba(255,209,182," + (0.48 + 0.52 * active) + ")";
-      tag.style.borderBottomColor = "rgba(255,196,170," + active + ")";
+      if (changed) {
+        const tag = tags[i];
+        tag.style.color = "rgba(255,209,182," + (0.48 + 0.52 * active) + ")";
+        tag.style.borderBottomColor = "rgba(255,196,170," + active + ")";
+      }
       move(
         quotes[i],
         d * 170,

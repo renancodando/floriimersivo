@@ -91,19 +91,27 @@ const script = [];
 // Sample each distinct stroke once, with all layout reads before CSS writes.
 const shapes = new Map();
 const segments = 24;
-for (const glyph of script) {
-  if (!glyph.path) continue;
-  if (!shapes.has(glyph.ch)) {
-    const len = glyph.path.getTotalLength();
-    const curve = Array.from({ length: segments + 1 }, (_, i) =>
-      glyph.path.getPointAtLength((len * i) / segments),
-    );
-    shapes.set(glyph.ch, { len, curve });
+let nextGlyph = 0;
+function sample(deadline) {
+  while (nextGlyph < script.length) {
+    if (deadline && deadline.timeRemaining() < 2) {
+      requestIdleCallback(sample);
+      return;
+    }
+    const glyph = script[nextGlyph++];
+    if (!glyph.path) continue;
+    if (!shapes.has(glyph.ch)) {
+      const len = glyph.path.getTotalLength();
+      const curve = Array.from({ length: segments + 1 }, (_, i) =>
+        glyph.path.getPointAtLength((len * i) / segments),
+      );
+      shapes.set(glyph.ch, { len, curve });
+    }
+    Object.assign(glyph, shapes.get(glyph.ch));
   }
-  Object.assign(glyph, shapes.get(glyph.ch));
 }
-for (const g of script)
-  if (g.path) g.path.style.strokeDasharray = g.len + " " + g.len;
+if (window.requestIdleCallback) requestIdleCallback(sample);
+let initialized = false;
 const pen = get(".stylo"),
   pocket = get(".pocket");
 const letters = new Map(
@@ -112,6 +120,12 @@ const letters = new Map(
 let pressed,
   previous = script.length;
 export function write(real) {
+  if (!initialized) {
+    sample();
+    for (const g of script)
+      if (g.path) g.path.style.strokeDasharray = g.len + " " + g.len;
+    initialized = true;
+  }
   const speed = (real - 25.15) / 0.156;
   const pos = Math.floor(speed),
     frac = speed - pos;

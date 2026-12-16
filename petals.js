@@ -39,10 +39,13 @@ const layer = document.createElement("canvas");
 layer.className = "particle";
 document.querySelector(".stage").append(layer);
 const ctx = layer.getContext("2d");
+let halfWidth, halfHeight, lastTime, lastRush;
 function resize() {
   const scale = Math.min(innerWidth / 720, innerHeight / 1280);
   const width = Math.min(2200, innerWidth / scale);
   const height = Math.min(2200, innerHeight / scale);
+  halfWidth = width / 2 + 3;
+  halfHeight = height / 2 + 3;
   const res = Math.min(0.83, Math.sqrt(390000 / (width * height)));
   layer.style.width = width + "px";
   layer.style.height = height + "px";
@@ -63,9 +66,14 @@ resize();
 let resizeTimer;
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(resize, 120);
+  resizeTimer = setTimeout(() => {
+    resize();
+    if (lastTime !== undefined) drift(lastTime, lastRush);
+  }, 120);
 });
 export function drift(t, rush) {
+  lastTime = t;
+  lastRush = rush;
   ctx.clearRect(-1100, -1100, 3300, 3500);
   for (let i = 0; i < 95; i++) {
     const petal = i < 32;
@@ -75,6 +83,11 @@ export function drift(t, rush) {
     const size = petal ? 20 + z * z * 240 : 4 * (2 + 4 * z);
     const x = 360 + radius * Math.cos(a);
     const y = 560 + 1.48 * radius * Math.sin(a) + 90 * Math.sin(t + i);
+    if (
+      Math.abs(x - 360) > halfWidth + size * 0.71 ||
+      Math.abs(y - 640) > halfHeight + size * 0.71
+    )
+      continue;
     ctx.save();
     ctx.globalAlpha =
       Math.sin(z * Math.PI) *
