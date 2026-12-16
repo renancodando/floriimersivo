@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#091e18" />
+    <title>RNCWEB · Ateliê floral</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="#inicio">RNCWEB</a>
+      <nav><a href="#sobre">Sobre</a><a href="#catalogo">Catálogo</a></nav>
+      <a class="bag" href="#carrinho">Carrinho <b id="count">0</b></a>
+    </header>
+    <main>
+      <section id="inicio">
+        <div class="garden" aria-hidden="true"><div class="bloom"></div></div>
+        <div class="intro">
+          <small>Ateliê floral &nbsp; / &nbsp; Piúma, ES</small>
+          <h1>Um jardim<br /><em>nas mãos.</em></h1>
+          <a class="cta" href="#catalogo">Escolher flores <span>↓</span></a>
+        </div>
+      </section>
+      <section id="sobre">
+        <div class="still" aria-hidden="true"></div>
+        <div>
+          <small>Sobre o ateliê</small>
+          <h2>De Piúma, <em>com carinho.</em></h2>
+          <p>
+            Na RNCWEB, a manhã começa com a escolha das flores da estação.
+            Montamos cada arranjo à mão e levamos suas palavras junto, num
+            cartão assinado por você.
+          </p>
+        </div>
+      </section>
+      <section id="catalogo">
+        <small>Catálogo da estação</small>
+        <h2>O que você quer <em>dizer?</em></h2>
+        <div id="filters"></div>
+        <div id="products"></div>
+        <p id="notice" role="status"></p>
+      </section>
+      <section id="carrinho">
+        <small>Seu presente</small>
+        <h2>Carrinho</h2>
+        <div id="items"></div>
+        <form id="order" hidden>
+          <div class="split">
+            <div>
+              <h3>Um cartão para acompanhar</h3>
+              <label
+                >Mensagem<textarea
+                  name="Cartão"
+                  maxlength="240"
+                  placeholder="Escreva aqui o seu recado…"
+                ></textarea>
+              </label>
+              <label
+                >Assinatura<input name="Assinatura" maxlength="45"
+              /></label>
+            </div>
+            <div class="paper">
+              <span id="writing"></span><i id="pen"></i>
+              <p id="sign"></p>
+            </div>
+          </div>
+          <div id="details"></div>
+          <p>
+            O frete e o total final serão confirmados na conversa. Aguarde a
+            confirmação antes de pagar.
+          </p>
+          <label
+            >Comprovante opcional<input
+              type="file"
+              id="proof"
+              accept="image/*,.pdf"
+          /></label>
+          <p>
+            A mensagem inclui apenas o nome do arquivo. Anexe o comprovante na
+            conversa, se necessário.
+          </p>
+          <button class="cta">Revisar pedido <span>→</span></button>
+        </form>
+      </section>
+    </main>
+    <footer>RNCWEB · Ateliê demonstrativo · Valores ilustrativos</footer>
+    <dialog>
+      <button id="back">← Editar pedido</button>
+      <pre></pre>
+      <a id="send" class="cta" target="_blank" rel="noopener noreferrer"
+        >Escolher conversa no WhatsApp</a
+      >
+    </dialog>
+  </body>
+</html>
