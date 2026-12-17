@@ -297,6 +297,13 @@ function scrollTime() {
 }
 // The native scroll position is the source of truth. No repeated scrollTo,
 // including while the mobile browser changes the height of its toolbars.
+let idleTimer,
+  dustFrame = -Infinity;
+const mobile = matchMedia("(pointer: coarse)");
+function rest() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => stage.classList.add("quiet"), 6500);
+}
 function schedule() {
   if (
     ready &&
@@ -310,6 +317,15 @@ function schedule() {
 }
 function tick(now) {
   frame = 0;
+  if (document.hidden || shop.open || menu.open || collection.open) {
+    last = 0;
+    return;
+  }
+  // A 120 Hz panel need not run the full scene twice per film frame.
+  if (mobile.matches && last && now - last < 15) {
+    schedule();
+    return;
+  }
   const dt = last ? Math.max(0, Math.min(0.025, (now - last) / 1000)) : 1 / 60;
   last = now;
   if (reduced.matches) seconds = target;
@@ -335,8 +351,13 @@ function tick(now) {
   }
   const atRest = seconds === target;
   stage.classList.toggle("resting", atRest && seconds === intro);
-  paint(seconds);
+  // The translucent dust layer is independent of the foreground. Always
+  // paint its exact final position and keep the foreground at display speed.
+  const skipDust = mobile.matches && !atRest && now - dustFrame < 31;
+  if (!skipDust) dustFrame = now;
+  paint(seconds, skipDust);
   if (atRest) {
+    rest();
     opening = false;
     velocity = 0;
     last = 0;
@@ -346,6 +367,8 @@ function followScroll() {
   const next = scrollTime();
   if (Math.abs(next - target) < 0.0001) return;
 
+  clearTimeout(idleTimer);
+  stage.classList.remove("quiet");
   direction = next > target ? 1 : -1;
   armSettle();
   opening = false;
@@ -551,7 +574,11 @@ window.addEventListener(
 );
 document.addEventListener("visibilitychange", () => {
   last = 0;
-  if (!document.hidden) schedule();
+  if (document.hidden) {
+    stage.classList.add("quiet");
+    cancelAnimationFrame(frame);
+    frame = 0;
+  } else schedule();
 });
 resize();
 const routes = {

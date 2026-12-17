@@ -1,6 +1,6 @@
 // Same parametric surface as the 12 rings in the Blender sequence.
 const canvas = document.querySelector("#tunnel");
-let render;
+let render, releaseBuffer;
 // Only resize the framebuffer at a viewport change, never as petals move.
 let w, h;
 // A bounded framebuffer prevents high-DPI displays from multiplying
@@ -167,8 +167,16 @@ function createRenderer(gl) {
 }
 function renderer() {
   const gl =
-    canvas.getContext("webgl2", { alpha: true, antialias: false }) ||
-    canvas.getContext("webgl", { alpha: true, antialias: false });
+    canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: false,
+      powerPreference: "low-power",
+    }) ||
+    canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      powerPreference: "low-power",
+    });
   if (gl) {
     try {
       return createRenderer(gl);
@@ -201,6 +209,13 @@ export function drawTunnel(seconds) {
   if (start === null) {
     if (!canvas.hidden) {
       canvas.hidden = true;
+      // Release color and depth storage, retaining the compiled program.
+      releaseBuffer = setTimeout(() => {
+        if (canvas.hidden && render) {
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+      }, 1000);
       previousDraw = 0;
       if (late >= 4 && pixels > 160000) {
         pixels = 160000;
@@ -219,7 +234,10 @@ export function drawTunnel(seconds) {
     0,
     Math.min(1, start === 0 ? (129 - step) / 25 : step / 40, (179 - step) / 64),
   );
-  if (canvas.hidden) canvas.hidden = false;
+  if (canvas.hidden) {
+    clearTimeout(releaseBuffer);
+    canvas.hidden = false;
+  }
   canvas.style.opacity = fade * fade * (3 - 2 * fade);
   render ??= renderer();
   render(Math.max(0, (start === 1319 ? 179 - step : step) / 180));

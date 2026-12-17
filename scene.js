@@ -30,10 +30,25 @@ const photos = cards.map((card) => card.querySelector("canvas"));
 const wreath = Array.from({ length: 12 }, (_, i) => {
   const el = document.createElement("canvas");
   el.className = "orbit";
+  el.width = 0;
+  el.hidden = true;
   el.dataset.kind = i % 3 ? 1 : 2;
   stage.append(el);
   return el;
 });
+// Retain just two masters between wipes, not twelve full backing stores.
+const stamps = new Map();
+let releaseTimer;
+function releaseOrbits() {
+  for (const leaf of wreath) if (leaf.hidden && leaf.width) leaf.width = 0;
+}
+function restore(leaf) {
+  if (leaf.width) return;
+  const stamp = stamps.get(leaf.dataset.kind);
+  leaf.width = stamp.width;
+  leaf.height = stamp.height;
+  leaf.getContext("2d").drawImage(stamp, 0, 0);
+}
 const source = document.createElement("canvas");
 const panels = ["letter", "cart", "review", "phone"];
 const touch = get(".touch");
@@ -52,11 +67,21 @@ export function prepare(start) {
     for (const c of document.querySelectorAll(
       'canvas[data-kind="' + kind + '"]',
     )) {
+      if (c.matches(".orbit")) {
+        if (!stamps.has(c.dataset.kind)) {
+          const stamp = document.createElement("canvas");
+          stamp.width = 280;
+          stamp.height = Math.round((280 * source.height) / source.width);
+          stamp
+            .getContext("2d", { willReadFrequently: true })
+            .drawImage(source, 0, 0, 280, stamp.height);
+          stamps.set(c.dataset.kind, stamp);
+        }
+        continue;
+      }
       const size = c.matches(".cart canvas,#choices canvas")
         ? 210
-        : c.matches(".orbit")
-          ? 280
-          : source.width;
+        : source.width;
       c.width = size;
       c.height = Math.round((size * source.height) / source.width);
       c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
@@ -107,7 +132,7 @@ function label(selector, value) {
   if (node.textContent !== String(value)) node.textContent = value;
 }
 
-export function paint(real) {
+export function paint(real, skipDust = false) {
   drawTunnel(real);
 
   const panelName =
@@ -381,10 +406,17 @@ export function paint(real) {
     const phase = travel + (i % 3) * 0.14;
     const visibility = Math.max(0, 1 - Math.abs(phase));
     if (!visibility || real < 1.21) {
-      if (!leaf.hidden) leaf.hidden = true;
+      if (!leaf.hidden) {
+        leaf.hidden = true;
+        clearTimeout(releaseTimer);
+        releaseTimer = setTimeout(releaseOrbits, 1500);
+      }
       return;
     }
-    if (leaf.hidden) leaf.hidden = false;
+    if (leaf.hidden) {
+      restore(leaf);
+      leaf.hidden = false;
+    }
     const angle = (i * Math.PI) / 6 + phase * 1.3 + nearest;
     const radius = 310 + phase * 290 + phase * phase * 165;
     move(
@@ -397,14 +429,15 @@ export function paint(real) {
     );
   });
 
-  drift(
-    t,
-    send * 0.8 +
-      finish * 1.1 +
-      drop * 0.7 +
-      zoom * 1.12 +
-      out * 1.12 +
-      transition * 0.95 +
-      page * 0.33,
-  );
+  if (!skipDust)
+    drift(
+      t,
+      send * 0.8 +
+        finish * 1.1 +
+        drop * 0.7 +
+        zoom * 1.12 +
+        out * 1.12 +
+        transition * 0.95 +
+        page * 0.33,
+    );
 }

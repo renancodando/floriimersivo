@@ -695,3 +695,9 @@ body:has(dialog[open]) .stage :is(.rose, .particle) {
     }
   }
 }
+.stage.quiet :is(.rose, .particle) {
+  animation-play-state: paused;
+}
+.stage.quiet :is(.rose, .card, .garden, .orbit) {
+  will-change: auto;
+}
